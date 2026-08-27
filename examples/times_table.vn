@@ -1,0 +1,13 @@
+# Computes 7 * 8 the hard way: by adding 7 to itself 8 times.
+# Shows loops, copies and chained arithmetic together.
+
+let seven = 7
+let count = 8
+let result = 0
+
+loop:
+result = result + seven
+count = count - 1
+ifnz goto loop         # the accumulator holds count after the subtraction
+
+halt

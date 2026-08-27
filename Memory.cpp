@@ -1,5 +1,8 @@
 #include <iostream>
+#include <fstream>
+#include <string>
 #include <string.h>
+#include <cstdio>
 #include "Memory.h"
 
 using namespace std;
@@ -184,14 +187,61 @@ void::Memory::mem_input() {
 
     for(int p = 0; p < get_size(); p++){
         printmem();
-        char input[8];
-        cout << "Input for position: " << p << endl;
+        string input;
+        cout << "Input for position " << p << " (or END to stop): " << endl;
         cin >> input;
-        strcpy(memory_cells[p], input);
+        if (input == "END") break;
+        if (input.length() > 7) {
+            cout << "Instruction too long (7 characters max), keeping NOP##" << endl;
+            continue;
+        }
+        strcpy(memory_cells[p], input.c_str());
     }
 
     cout << "Finished inputting" << endl;
 
+}
+
+/// Loads a memory image produced by the vnc compiler (or written by hand).
+/// Format: one "ADDRESS INSTRUCTION" pair per line, '#' starts a comment.
+bool::Memory::load_file(const char *path) {
+
+    ifstream file(path);
+    if (!file) {
+        cout << "Error: could not open program file '" << path << "'" << endl;
+        return false;
+    }
+
+    for(int p = 0; p < get_size(); p++){
+        strcpy(memory_cells[p],"NOP##");
+    }
+
+    string line;
+    int lineno = 0;
+    while (getline(file, line)) {
+        lineno++;
+        size_t start = line.find_first_not_of(" \t\r");
+        if (start == string::npos || line[start] == '#') continue;                  /// Skip blank lines and comments
+
+        int address;
+        char instruction[16];
+        if (sscanf(line.c_str(), "%d %15s", &address, instruction) != 2) {
+            cout << "Error: line " << lineno << " of '" << path << "' is not 'ADDRESS INSTRUCTION'" << endl;
+            return false;
+        }
+        if (address < 0 || address >= get_size()) {
+            cout << "Error: line " << lineno << " of '" << path << "' uses address " << address
+                 << " outside memory (0-" << get_size() - 1 << ")" << endl;
+            return false;
+        }
+        if (strlen(instruction) > 7) {
+            cout << "Error: line " << lineno << " of '" << path << "' has an instruction longer than 7 characters" << endl;
+            return false;
+        }
+        strcpy(memory_cells[address], instruction);
+    }
+
+    return true;
 }
 
 

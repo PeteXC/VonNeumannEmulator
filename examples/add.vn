@@ -1,0 +1,13 @@
+# Adds two numbers, then adds the result to one of them again.
+# Compile with: ./vnc examples/add.vn
+# Run with:     ./emulator examples/add.vnm
+
+let a = 7
+let b = 6
+let sum = 0
+let total = 0
+
+sum = a + b        # 13
+total = sum + a    # 20
+
+halt

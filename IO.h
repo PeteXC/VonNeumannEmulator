@@ -1,8 +1,6 @@
 #ifndef COMPENGPROJ_IO_H
 #define COMPENGPROJ_IO_H
 
-#include "Computer.h"
-
 class IO {
 
 

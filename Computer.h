@@ -4,17 +4,14 @@
 #include "IO.h"
 #include "CPU.h"
 
-class Memory;
-class CPU;
-
 class Computer{
 
 private:
-    CPU *CPU1;
-    Memory *Memory1;
+    CPU *CPU1 = nullptr;
+    Memory *Memory1 = nullptr;
 //    IO IO1;
 
-    char instructionbus[5];
+    char instructionbus[8];                             /// Instructions are up to 7 characters plus the terminator
     int addressbus = 0;
 
     bool shutdown = false;
@@ -29,6 +26,8 @@ public:
     void ROM_out_instructionbus();
 
     void menu();
+    void run_example(Memory::examples example);
+    bool run_program(const char *path);
 
     char* get_instructionbus();
     int get_addressbus();

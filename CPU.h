@@ -1,8 +1,6 @@
 #ifndef COMPENGPROJ_CPU_H
 #define COMPENGPROJ_CPU_H
 
-#include "Computer.h"
-
 class CPU{
 private:
     int PC = 0;
@@ -43,6 +41,7 @@ public:
     void MDR_decode();
     void CPU_execute(int data);
     void CPU_execute();
+    void jump();
     void clearXY();
 
     char* get_IR();                                                                             /// Get_ functions
@@ -60,10 +59,11 @@ public:
 
     void print_ALU();
 
-    bool feedback;
+    bool feedback = false;
     bool yesOP = true;
     bool Halt = false;
 
+    static const int JMP_LIMIT = 100;                   /// Safety net against infinite recursive jumping
     int jmp_cnt = 0;
 
     void update(modes modes1, int address);

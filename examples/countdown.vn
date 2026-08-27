@@ -1,0 +1,10 @@
+# Counts down from 5 to 0 using a loop.
+# This needs the JNZ (jump if the accumulator is not zero) instruction.
+
+let x = 5
+
+loop:
+x = x - 1          # the accumulator now holds the new value of x
+ifnz goto loop     # keep looping until x reaches 0
+
+halt

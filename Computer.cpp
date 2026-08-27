@@ -1,4 +1,6 @@
 #include <iostream>
+#include <limits>
+#include <string>
 #include <string.h>
 #include "Computer.h"
 
@@ -9,11 +11,6 @@ using namespace std;
 
 
 Computer::Computer() {
-
-    menu();
-    delete CPU1;
-    delete Memory1;
-
 }
 
 void::Computer::run() {
@@ -110,11 +107,11 @@ void::Computer::execute() {
 
                 return;
             }
-            else if (!strcmp(CPU1->get_opcode(), "JMP")) {                                                     /// This one is for jump
+            else if (!strcmp(CPU1->get_opcode(), "JMP") || !strcmp(CPU1->get_opcode(), "JNZ")) {               /// This one is for jumps (unconditional and accumulator-conditional)
                 CPU1->CPU_execute();
                     #if DEBUGMODE == 1
                     cout << "JUMPING" << endl;
-                    cout << "1.7: Jumping to address " << CPU1->get_PC() << endl;
+                    cout << "1.7: Continuing from address " << CPU1->get_PC() << endl;
                     #endif
                 return;
             }
@@ -157,7 +154,9 @@ void::Computer::execute() {
                         CPU1->print_ALU();
                         #endif
 
-                    CPU1->clearXY();                                                                                    /// Clear ALU X and Y;
+                    if (strcmp(CPU1->get_opcode(),"LOD") != 0) {
+                        CPU1->clearXY();                                                                                /// Clear ALU X and Y, except after LOD which must leave ALU X loaded
+                    }
                 }
                 return;
             }
@@ -178,9 +177,19 @@ void::Computer::menu() {
         cout << "========MENU========" << endl;
         cout << "1: Run Examples" << endl;
         cout << "2: Input Memory" << endl;
-        cout << "3: Shutdown" << endl;
+        cout << "3: Load Program From File" << endl;
+        cout << "4: Shutdown" << endl;
 
-        cin >> choice;
+        if (!(cin >> choice)) {                                                 /// Shut down on end of input, retry on non-numeric input
+            if (cin.eof()) {
+                shutdown = true;
+                continue;
+            }
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "You did not enter a valid option" << endl;
+            continue;
+        }
 
         if (choice == 1) {
             cout << "========EXAMPLES========" << endl;
@@ -195,78 +204,57 @@ void::Computer::menu() {
             cout << "9: MOVE" << endl;
             cout << "10: USER DEFINED" << endl;
 
-            cin >> example;
+            if (!(cin >> example)) {
+                if (cin.eof()) {
+                    shutdown = true;
+                    continue;
+                }
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                cout << "You did not enter a valid option" << endl;
+                continue;
+            }
 
             switch (example) {
 
                 case 1:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->ADD);                         /// You can see that it creates a pointer to a new memory loaded with an example
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::ADD);                                   /// Creates a CPU and a memory loaded with the example, then runs it
                     break;
                 case 2:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->SUB);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::SUB);
                     break;
                 case 3:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->JMP);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::JMP);
                     break;
                 case 4:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->MOD);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::MOD);
                     break;
                 case 5:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->MUL);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::MUL);
                     break;
                 case 6:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->DIV);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::DIV);
                     break;
                 case 7:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->INFJMP);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::INFJMP);
                     break;
                 case 8:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->CPY);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::CPY);
                     break;
                 case 9:
-                    CPU1 = new CPU;
-                    Memory1 = new Memory(Memory1->MOV);
-                    run();
-                    delete Memory1;
-                    delete CPU1;
+                    run_example(Memory::MOV);
                     break;
                 case 10:
+                    if (Memory1 == nullptr) {                                   /// User defined memory only exists after using 'Input Memory'
+                        cout << "No user program in memory yet, use 'Input Memory' first" << endl;
+                        break;
+                    }
                     CPU1 = new CPU;
                     run();
                     delete Memory1;
+                    Memory1 = nullptr;
                     delete CPU1;
+                    CPU1 = nullptr;
                     break;
                 default:
                     cout << "You did not enter a valid option" << endl;
@@ -276,18 +264,61 @@ void::Computer::menu() {
         }
 
         else if (choice == 2){
-            Memory1 = new Memory(Memory1->USR);
+            delete Memory1;                                                     /// Throw away any previously entered user memory
+            Memory1 = new Memory(Memory::USR);
             Memory1->mem_input();
             cout << "Now try to run User Defined in examples" << endl;
         }
         else if (choice == 3){
+            cout << "Enter program file path: ";
+            string path;
+            if (cin >> path) {
+                run_program(path.c_str());
+            }
+        }
+        else if (choice == 4){
             shutdown = true;
             cout << "Shutdown Selected..." << endl;
+        }
+        else {
+            cout << "You did not enter a valid option" << endl;
         }
     }
     cout << "Shutting down..." << endl;
     return;
 
+
+}
+
+void::Computer::run_example(Memory::examples example) {
+
+    CPU1 = new CPU;
+    Memory1 = new Memory(example);
+    run();
+    delete Memory1;
+    Memory1 = nullptr;
+    delete CPU1;
+    CPU1 = nullptr;
+
+}
+
+bool::Computer::run_program(const char *path) {
+
+    Memory *loaded = new Memory(Memory::EMPT);
+    if (!loaded->load_file(path)) {
+        delete loaded;
+        return false;
+    }
+
+    delete Memory1;
+    Memory1 = loaded;
+    CPU1 = new CPU;
+    run();
+    delete Memory1;
+    Memory1 = nullptr;
+    delete CPU1;
+    CPU1 = nullptr;
+    return true;
 
 }
 

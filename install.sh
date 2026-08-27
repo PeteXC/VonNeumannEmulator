@@ -7,4 +7,9 @@ then
     brew install gcc
     exit
 fi
-g++ -o emulator Computer.cpp CPU.cpp IO.cpp Memory.cpp main.cpp
+
+g++ -std=c++11 -o emulator main.cpp Computer.cpp CPU.cpp Memory.cpp IO.cpp
+g++ -std=c++11 -o vnc Compiler.cpp
+
+echo "Built ./emulator and ./vnc"
+echo "Try: ./vnc examples/countdown.vn && ./emulator examples/countdown.vnm"

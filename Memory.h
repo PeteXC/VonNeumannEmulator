@@ -2,7 +2,6 @@
 #define COMPENGPROJ_MEMORY_H
 
 #include <iostream>
-#include "Computer.h"
 
 using namespace std;
 
@@ -10,7 +9,7 @@ class Memory{
 
 private:
 
-    char memory_cells[18][8];
+    char memory_cells[32][8];
 
 
 public:
@@ -24,6 +23,7 @@ public:
     void write(char[],int);
     void printmem();
     void mem_input();
+    bool load_file(const char *path);
 
     char* get_block(int);
     int get_size();
