@@ -1,0 +1,11 @@
+# Averages three numbers.
+# Expressions evaluate strictly left to right, so this is ((a + b) + c) / 3.
+
+let a = 4
+let b = 8
+let c = 9
+let avg = 0
+
+avg = a + b + c / 3    # (4 + 8 + 9) / 3 = 7
+
+halt
