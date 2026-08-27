@@ -35,7 +35,7 @@ void::CPU::IR_decode() {
     else if (!strcmp(opcode, "NOP")){
         yesOP = false;
     }
-    else if (!strcmp(opcode, "STO") || !strcmp(opcode, "JMP")){
+    else if (!strcmp(opcode, "STO") || !strcmp(opcode, "JMP") || !strcmp(opcode, "JNZ")){
         feedback = false;
     }
     else if (!strcmp(opcode, "MOV") || !strcmp(opcode, "CPY")){                                 /// Create a new component for operand 2
@@ -95,11 +95,21 @@ void::CPU::CPU_execute(int data) {
     }
     else if (!strcmp(opcode, "DIV")){
         ALU_Y = data;
+        if (ALU_Y == 0){
+            cout << "Error: division by zero, halting!" << endl;
+            Halt = true;
+            return;
+        }
         Accumulator = ALU_X / ALU_Y;
         return;
     }
     else if (!strcmp(opcode, "DVX")){
         ALU_Y = data;
+        if (ALU_Y == 0){
+            cout << "Error: division by zero, halting!" << endl;
+            Halt = true;
+            return;
+        }
         Accumulator = Accumulator / ALU_Y;
         return;
     }
@@ -115,11 +125,21 @@ void::CPU::CPU_execute(int data) {
     }
     else if (!strcmp(opcode, "MOD")){
         ALU_Y = data;
+        if (ALU_Y == 0){
+            cout << "Error: modulo by zero, halting!" << endl;
+            Halt = true;
+            return;
+        }
         Accumulator = ALU_X % ALU_Y;
         return;
     }
     else if (!strcmp(opcode, "MDX")){
         ALU_Y = data;
+        if (ALU_Y == 0){
+            cout << "Error: modulo by zero, halting!" << endl;
+            Halt = true;
+            return;
+        }
         Accumulator = Accumulator % ALU_Y;
         return;
     }
@@ -130,38 +150,41 @@ void::CPU::CPU_execute(int data) {
 void::CPU::CPU_execute() {
 
     if (!strcmp(opcode, "STO")){
-        int i = 0;                              // the array index
-        char a[256];                            // the array
-
-        while (Accumulator) {                   // loop till there's nothing left
-            a[i++] = Accumulator % 10;          // assign the last digit
-            Accumulator /= 10;                  // "right shift" the number     ///Reference: http://stackoverflow.com/questions/15987666/converting-integer-into-array-of-digits
+        int value = Accumulator;                                                    /// Variables are two decimal digits, so wrap out-of-range values
+        if (value < 0 || value > 99) {
+            cout << "Warning: accumulator value " << value << " does not fit in a two digit variable, wrapping into 0-99" << endl;
+            value = ((value % 100) + 100) % 100;
         }
-
-        strncpy(opcode,"VAR",3);                                ///     Save it as a variable
-        operand1[1] = a[0] + '0';                               ///     Save the number into the operand array
-        operand1[0] = a[1] + '0';
-        strncpy(feedback_instruction,opcode,3);                 ///     Write the variable down as an instruction to be given back
-        strncpy(feedback_instruction + 3,operand1,2);
-        feedback_instruction[5] = '\0';
+        snprintf(feedback_instruction, sizeof(feedback_instruction), "VAR%02d", value);     /// Write the variable down as an instruction to be given back
         return;
     }
     else if (!strcmp(opcode, "JMP")){
-        if (jmp_cnt < 10) {
-            PC = operand1_cast;
-            jmp_cnt++;
-        }
-        else {
-            cout << "Jump limit reached! Please check if program memory has infinite recursive jumping!" << endl;
-            jmp_cnt = 0;
-            Halt = true;
+        jump();
+        return;
+    }
+    else if (!strcmp(opcode, "JNZ")){                                               /// Conditional jump: only taken when the accumulator is not zero
+        if (Accumulator != 0) {
+            jump();
         }
         return;
     }
 }
 
+void::CPU::jump() {
+    if (jmp_cnt < JMP_LIMIT) {
+        PC = operand1_cast;
+        jmp_cnt++;
+    }
+    else {
+        cout << "Jump limit reached! Please check if program memory has infinite recursive jumping!" << endl;
+        jmp_cnt = 0;
+        Halt = true;
+    }
+}
+
 void::CPU::clearXY() {
-    ALU_X, ALU_Y = 0;
+    ALU_X = 0;
+    ALU_Y = 0;
 }
 
 char*::CPU::get_IR() {
@@ -231,8 +254,12 @@ void::CPU::CPU_RELOAD() {
 
     Halt = false;
     yesOP = true;
+    feedback = false;
     PC = 0;
-    ALU_X,ALU_Y,Accumulator = 0;
+    ALU_X = 0;
+    ALU_Y = 0;
+    Accumulator = 0;
+    jmp_cnt = 0;
 
 }
 
